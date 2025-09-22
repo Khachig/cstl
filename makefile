@@ -119,10 +119,12 @@ ifeq ($(OS),Windows_NT)
   # Windows libraries
   LINKER_LIBS=Ws2_32
   LIB_EXT=dll
+  LIB_STATIC_EXT=lib
 else
   # POSIX libraries
   LINKER_LIBS=pthread m
   LIB_EXT=so
+  LIB_STATIC_EXT=a
 endif
 # optimization level. (-march=native fails with clang on some ARM compilers)
 # Consider: -O3 -Rpass=loop-vectorize -Rpass-missed=loop-vectorize -Rpass-analysis=loop-vectorize
@@ -180,13 +182,19 @@ ifneq ($(OS),Windows_NT)
   OS:=$(shell uname)
   CC?=gcc
   CXX?=g++
+  AR?=ar
+  ARFLAGS?=rcs
 else ifneq (,$(findstring version,$(shell gcc -v 2>&1)))
   CC?=gcc
   CXX?=g++
+  AR?=ar
+  ARFLAGS?=rcs
 else
   $(warning *** Windows systems might not work with this makefile / library.)
   CC?=cl
   CXX?=cl
+  AR?=lib
+  ARFLAGS?=/nologo /out:
 endif
 
 ifeq ($(OS),Darwin) # Run MacOS commands
@@ -796,9 +804,13 @@ link_lib:
 	@$(CCL) -shared -o $(DEST)/$(LIB_NAME).$(LIB_EXT) $(LIB_OBJS) $(OPTIMIZATION) $(LINKER_FLAGS)
 	@$(DOCUMENTATION)
 
+link_lib_static:
+	@$(AR) $(ARFLAGS) $(DEST)/$(LIB_NAME).$(LIB_STATIC_EXT) $(LIB_OBJS) 
+	@$(DOCUMENTATION)
 
 lib: create_tree build_lib_objects link_lib documentation.all;
 
+lib_static: create_tree build_lib_objects link_lib_static documentation.all;
 
 # $(DEST)/pkgconfig/$(LIB_NAME).pc: makefile | libdump
 # 	@mkdir -p $(DEST)/pkgconfig && \
